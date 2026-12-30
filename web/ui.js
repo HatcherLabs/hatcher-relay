@@ -140,8 +140,17 @@ function list(){
   if(!visible.length){
     const empty=document.createElement('p');
     empty.className='noResults';
-    empty.textContent=selectedOnly&&!selected.size?'No messages selected. Turn off Selected only to see all messages.':
-      selectedOnly?'No selected messages match. Clear the search or turn off Selected only.':'No messages match this search.';
+    empty.textContent=selectedOnly&&!selected.size?'No messages selected.':
+      selectedOnly?'No selected messages match.':'No messages match this search.';
+    const clear=document.createElement('button');
+    clear.type='button';
+    clear.textContent='Clear filters';
+    clear.onclick=()=>{
+      resetSearch();
+      filterMessages();
+      searchBox.focus();
+    };
+    empty.append(clear);
     fragment.append(empty);
   }
   get('messages').replaceChildren(fragment);

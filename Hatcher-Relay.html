@@ -158,6 +158,7 @@ html[data-desktop] summary{font-size:15px;padding:11px 18px}
 #count{font-size:13px;font-weight:600}
 #messages mark{background:#ffed9a;color:inherit;border-radius:2px}
 #messages .noResults{padding:24px 16px;border-top:1px solid #e6ebf2;color:var(--muted);font-size:14px}
+#messages .noResults button{margin-top:10px;font-size:14px}
 @media(max-width:400px){#messageFilters{padding:10px 10px 0;gap:6px}#messageFilters input{padding:7px;font-size:14px}#selectedOnly{font-size:13px;padding:0 8px}}
 #refresh{min-height:36px;font-size:22px;padding:0 11px}
 #agents{padding-top:10px;padding-bottom:10px;gap:5px}
@@ -712,8 +713,17 @@ function list(){
   if(!visible.length){
     const empty=document.createElement('p');
     empty.className='noResults';
-    empty.textContent=selectedOnly&&!selected.size?'No messages selected. Turn off Selected only to see all messages.':
-      selectedOnly?'No selected messages match. Clear the search or turn off Selected only.':'No messages match this search.';
+    empty.textContent=selectedOnly&&!selected.size?'No messages selected.':
+      selectedOnly?'No selected messages match.':'No messages match this search.';
+    const clear=document.createElement('button');
+    clear.type='button';
+    clear.textContent='Clear filters';
+    clear.onclick=()=>{
+      resetSearch();
+      filterMessages();
+      searchBox.focus();
+    };
+    empty.append(clear);
     fragment.append(empty);
   }
   get('messages').replaceChildren(fragment);

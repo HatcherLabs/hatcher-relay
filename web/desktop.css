@@ -26,6 +26,7 @@ html[data-desktop] summary{font-size:15px;padding:11px 18px}
 #count{font-size:13px;font-weight:600}
 #messages mark{background:#ffed9a;color:inherit;border-radius:2px}
 #messages .noResults{padding:24px 16px;border-top:1px solid #e6ebf2;color:var(--muted);font-size:14px}
+#messages .noResults button{margin-top:10px;font-size:14px}
 @media(max-width:400px){#messageFilters{padding:10px 10px 0;gap:6px}#messageFilters input{padding:7px;font-size:14px}#selectedOnly{font-size:13px;padding:0 8px}}
 #refresh{min-height:36px;font-size:22px;padding:0 11px}
 #agents{padding-top:10px;padding-bottom:10px;gap:5px}
