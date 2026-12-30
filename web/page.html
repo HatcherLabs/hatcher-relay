@@ -62,7 +62,7 @@ Open your home folder and look for the project's JSONL file. On Windows, paste <
 </div>
 <footer><span><i data-icon="lock"></i>Files stay on this device.</span><span id="status" role="status" aria-live="polite"></span></footer>
 </main>
-<dialog id="memoryDialog"><div class="bar"><h2>Project memory</h2><button class="plain" id="cancelMemory" aria-label="Close memory">✕</button></div>
+<dialog id="memoryDialog" aria-labelledby="memoryDialogTitle"><div class="bar"><h2 id="memoryDialogTitle">Project memory</h2><button class="plain" id="cancelMemory" aria-label="Close memory">✕</button></div>
 <div class="guide">
 <p id="memoryScope"></p>
 <textarea id="memoryNotes" maxlength="4000" aria-label="Project notes" placeholder="Architecture, decisions, constraints and commands worth keeping…"></textarea>
@@ -71,19 +71,19 @@ Open your home folder and look for the project's JSONL file. On Windows, paste <
 <div class="memoryActions"><button id="draftMemory">Draft from selection</button><button id="importMemory">Import</button><button id="exportMemory">Export .md</button><button id="saveMemory" hidden>Save on PC</button><button id="forgetMemory" hidden>Forget</button></div>
 <div class="memoryActions"><button id="detachMemory">Detach</button><button id="attachMemory">Add to preview</button></div>
 </div></dialog>
-<dialog id="info"><div class="bar"><h2>Using Relay</h2><button class="plain" id="close" aria-label="Close">✕</button></div>
+<dialog id="info" aria-labelledby="infoTitle"><div class="bar"><h2 id="infoTitle">Using Relay</h2><button class="plain" id="close" aria-label="Close">✕</button></div>
 <div class="guide"><p><b>1. Choose a session.</b> Use the file picker, drop a JSONL file, or paste your own notes. Try the built-in example first. Relay switches direction for recognized transcripts.</p>
 <p><b>2. Review the selected messages.</b> Long sessions default to the first and last nine entries. Search the loaded messages and use Selected only to review your choices. Filtering leaves the preview intact. Bulk selection applies to visible results. Review omissions and private information. Pattern filters can miss secrets. Use the CLI to verify the Git state of saved Hatcher records.</p>
 <p><b>3. Move the context.</b> Copy the preview into a fresh conversation in the target agent, or save a Markdown file. The agent may share your prompt with its provider. No files, permissions or running tools are moved.</p>
 <p>Smart handoff groups selected excerpts using English and Romanian keywords. Numbers link to the source message positions. Check the original messages for context. Project memory stays separate until you attach it.</p>
 <p>Files up to 64 MiB. Clearing the app leaves saved project notes, downloaded files and the clipboard intact.</p></div></dialog>
-<dialog id="shelf"><div class="bar"><h2>Handoff history</h2><button class="plain" id="closeShelf" aria-label="Close history">✕</button></div>
+<dialog id="shelf" aria-labelledby="shelfTitle"><div class="bar"><h2 id="shelfTitle">Handoff history</h2><button class="plain" id="closeShelf" aria-label="Close history">✕</button></div>
 <div class="guide"><p>Saved previews stay in this window until you close it. Export to keep a plain text JSON file. It may contain private information.</p>
 <input id="searchShelf" type="search" placeholder="Search saved handoffs" aria-label="Search history" autocomplete="off">
 <div id="savedRows"></div>
 <div class="memoryActions"><button id="exportShelf">Export JSON</button><button id="importShelf">Import JSON</button><button id="clearShelf">Forget all</button></div>
 <input id="shelfFile" type="file" accept=".json" hidden><p id="shelfNote" role="status"></p></div></dialog>
-<dialog id="modelDialog"><div class="bar"><h2>Local summary</h2><button class="plain" id="closeModel" aria-label="Close summary">✕</button></div>
+<dialog id="modelDialog" aria-labelledby="modelDialogTitle"><div class="bar"><h2 id="modelDialogTitle">Local summary</h2><button class="plain" id="closeModel" aria-label="Close summary">✕</button></div>
 <div class="guide"><p>Generate sends the current preview to Ollama on this device. Use a trusted local server with cloud features disabled. Check paths, commands and claims before replacing the preview.</p>
 <label>Installed GGUF model<input id="modelName" value="llama3.2" maxlength="96" autocomplete="off" spellcheck="false"></label>
 <p id="modelNote" role="status"></p><textarea id="candidate" aria-label="Proposed handoff" readonly hidden></textarea>
