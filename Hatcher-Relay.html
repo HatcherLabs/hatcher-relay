@@ -39,6 +39,7 @@ i,svg{display:block;flex:none}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
 .panel{display:flex;flex-direction:column;min-width:0;min-height:clamp(450px,54vh,600px);overflow:hidden}
 .bar{min-height:70px;padding:12px 21px;border-bottom:1px solid var(--line);gap:10px}
+.preview .bar{flex-wrap:wrap}
 h2{font-size:25px;line-height:1.2;font-weight:730;letter-spacing:-.75px}
 .tabs{background:#f4f7fc;border:1px solid #c0cbda;border-radius:11px;padding:2px}
 .tabs button{width:85px;height:34px}
@@ -639,8 +640,11 @@ function direction(){
 }
 function countChars(){
   updateEstimate();
-  const budget=session?' / '+Number(get('budget').value).toLocaleString('en-US'):'';
-  get('chars').textContent=editor.value.length.toLocaleString('en-US')+budget+' chars';
+  const limit=Number(get('budget').value);
+  const length=editor.value.length;
+  const budget=session?' / '+limit.toLocaleString('en-US'):'';
+  const over=session&&length>limit?' · '+(length-limit).toLocaleString('en-US')+' over':'';
+  get('chars').textContent=length.toLocaleString('en-US')+budget+' chars'+over;
   if(desktop) updateLaunch();
   get('copy').disabled=get('download').disabled=!editor.value.trim();
 }

@@ -66,8 +66,11 @@ function direction(){
 }
 function countChars(){
   updateEstimate();
-  const budget=session?' / '+Number(get('budget').value).toLocaleString('en-US'):'';
-  get('chars').textContent=editor.value.length.toLocaleString('en-US')+budget+' chars';
+  const limit=Number(get('budget').value);
+  const length=editor.value.length;
+  const budget=session?' / '+limit.toLocaleString('en-US'):'';
+  const over=session&&length>limit?' · '+(length-limit).toLocaleString('en-US')+' over':'';
+  get('chars').textContent=length.toLocaleString('en-US')+budget+' chars'+over;
   if(desktop) updateLaunch();
   get('copy').disabled=get('download').disabled=!editor.value.trim();
 }
