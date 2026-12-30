@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {runInNewContext} from 'node:vm';
+import {agents} from '../lib/transfer.mjs';
 import {library,newer} from '../lib/library.mjs';
 test('exact append only after reviewed dispatch',async t=>{
   const home=mkdtempSync(join(tmpdir(),'relay-'));
@@ -32,4 +34,13 @@ test('exact append only after reviewed dispatch',async t=>{
 test('only newer stable tags',()=>{
   assert.equal(newer('v0.10.0'),true);
   for(const s of ['v0.6.0','v0.4.10','v0.7.0-rc'])assert.equal(newer(s),false);
+});
+test('project labels keep paths and count sessions by agent',()=>{
+  const {projectLabels}=runInNewContext(readFileSync('web/desktop.js','utf8')+';({projectLabels})',{agents,agentList:Object.keys(agents)});
+  const labels=projectLabels([
+    {folder:'/one',agent:'codex'},{folder:'/mixed project',agent:'codex'},
+    {folder:'/mixed project',agent:'claude'},{folder:'/mixed project',agent:'codex'}
+  ]);
+  assert.equal(labels.get('/one'),'/one (1) · Codex 1');
+  assert.equal(labels.get('/mixed project'),'/mixed project (3) · Claude Code 1 · Codex 2');
 });
