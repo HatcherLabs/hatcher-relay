@@ -903,7 +903,10 @@ function drawHistory(){
     target.append(frag);shown+=60;
     if(shown<found.length) {
       const next=document.createElement('button');
-      next.className='link';next.textContent='Show more sessions';
+      const count=Math.min(60,found.length-shown);
+      next.type='button';
+      next.className='link';
+      next.textContent='Show '+count+' more '+(count===1?'session':'sessions');
       next.onclick=()=>{next.remove();more();};target.append(next);
     }
   }
