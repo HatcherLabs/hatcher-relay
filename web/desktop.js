@@ -97,6 +97,18 @@ function updateLaunch() {
   get('launch').disabled=waiting||sent||!!issue||!editor.value.trim();
   get('choose').disabled=waiting||sent;
 }
+function projectLabels(rows) {
+  const groups=new Map();
+  for(const {folder,agent} of rows)if(folder){
+    if(!groups.has(folder))groups.set(folder,[]);
+    groups.get(folder).push(agent);
+  }
+  for(const [path,list] of groups){
+    const counts=agentList.filter(id=>list.includes(id)).map(id=>agents[id]+' '+list.filter(agent=>agent===id).length);
+    groups.set(path,path+' ('+list.length+') · '+counts.join(' · '));
+  }
+  return groups;
+}
 function receive({data}) {
   waiting=false;document.body.classList.remove('waiting');get('refresh').disabled=false;
   message();
@@ -107,10 +119,9 @@ function receive({data}) {
   }
   if(data.kind==='sessions'){
     const projects=get('projects'),previous=projects.value;
-    const groups=new Map();
-    for(const {folder} of data.rows)if(folder)groups.set(folder,(groups.get(folder)||0)+1);
+    const groups=projectLabels(data.rows);
     projects.replaceChildren(new Option('All projects · '+groups.size,''));
-    for(const [path,count] of groups)projects.add(new Option(path+' ('+count+')',path));
+    for(const [path,label] of groups)projects.add(new Option(label,path));
     if(groups.has(previous))projects.value=previous;
     get('updates').checked=!!data.updates;get('wsl').checked=!!data.wsl;
     get('newVersion').hidden=!data.update;
