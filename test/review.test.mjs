@@ -38,6 +38,26 @@ test('cloud, invalid names and nonlocal metadata stop before sending a preview',
   await assert.rejects(summarize('demo','notes',check));
   assert.equal(count,1);
 });
+test('local summary allows 64,000 characters and rejects 64,001 before contacting Ollama',async()=>{
+  let calls=0;
+  const stub=async(url,options)=>{
+    calls++;
+    assert.equal(options.redirect,'error');
+    if(url.endsWith('/api/show')) return Response.json({details:{format:'gguf'}});
+    if(url.endsWith('/api/generate')) return Response.json({done:true,response:'Concise summary'});
+    assert.fail('unexpected URL: '+url);
+  };
+  const ok=await summarize('demo:1','a'.repeat(64000),stub);
+  assert.equal(ok,'Concise summary');
+  assert.equal(calls,2);
+
+  let rejectedCalls=0;
+  await assert.rejects(
+    summarize('demo:1','a'.repeat(64001),async()=>{rejectedCalls++;return Response.json({});}),
+    /64,000/
+  );
+  assert.equal(rejectedCalls,0);
+});
 test('the offline document has no companion or network permission',()=>{
   const body=readFileSync(new URL('../Hatcher-Relay.html',import.meta.url),'utf8');
   assert.match(body,/connect-src 'none'/);
