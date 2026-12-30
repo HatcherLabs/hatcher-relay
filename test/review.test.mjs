@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {estimate,compose,modelHandoff} from '../lib/transfer.mjs';
+import {runInNewContext} from 'node:vm';
+import {agents,estimate,compose,modelHandoff} from '../lib/transfer.mjs';
 import {summarize} from '../lib/model.mjs';
 import {companion} from '../companion.mjs';
 
@@ -42,6 +43,67 @@ test('the offline document has no companion or network permission',()=>{
   const body=readFileSync(new URL('../Hatcher-Relay.html',import.meta.url),'utf8');
   assert.match(body,/connect-src 'none'/);
   assert.doesNotMatch(body,/fetch\(|127\.0\.0\.1|localStorage/);
+});
+test('preview counter shows over-budget character hint only when draft exceeds budget',()=>{
+  const nodes=new Map();
+  const el=id=>{
+    if(!nodes.has(id)) nodes.set(id,{
+      value:'',textContent:'',hidden:false,disabled:false,open:false,innerHTML:'',
+      lastElementChild:{textContent:''},classList:{toggle(){},add(){},remove(){}},
+      setAttribute(){},replaceChildren(){},append(){},focus(){},select(){},showModal(){},close(){}
+    });
+    return nodes.get(id);
+  };
+  el('budget').value='3000';
+  const ctx={
+    document:{
+      documentElement:{dataset:{}},
+      getElementById:el,
+      querySelectorAll:()=>[],
+      createDocumentFragment:()=>({append(){}}),
+      createElement:()=>el('tmp')
+    },
+    window:{},
+    agents,
+    other:a=>a==='claude'?'codex':'claude',
+    updateEstimate(){},
+    updateLaunch(){},
+    compose:()=>({prompt:'',originalLength:0,shortened:false}),
+    parseSession:()=>({source:'claude',entries:[{role:'user',text:'hi'}]}),
+    suggested:()=>new Set([0]),
+    memoryLabel(){},
+    samples:{claude:''},
+    maxBytes:1024
+  };
+  const api=runInNewContext(
+    readFileSync('web/ui.js','utf8')+';({countChars,setSession:s=>{session=s;}})',
+    ctx
+  );
+  api.setSession(null);
+  el('editor').value='';
+  api.countChars();
+  assert.equal(el('chars').textContent,'0 chars');
+
+  api.setSession({entries:[]});
+  el('editor').value='a'.repeat(2999);
+  api.countChars();
+  assert.equal(el('chars').textContent,'2,999 / 3,000 chars');
+
+  el('editor').value='a'.repeat(3000);
+  api.countChars();
+  assert.equal(el('chars').textContent,'3,000 / 3,000 chars');
+
+  el('editor').value='a'.repeat(3001);
+  api.countChars();
+  assert.equal(el('chars').textContent,'3,001 / 3,000 chars · 1 over');
+
+  el('editor').value='a'.repeat(4250);
+  api.countChars();
+  assert.equal(el('chars').textContent,'4,250 / 3,000 chars · 1,250 over');
+
+  el('editor').value='a'.repeat(2999);
+  api.countChars();
+  assert.equal(el('chars').textContent,'2,999 / 3,000 chars');
 });
 test('companion serves only a per-launch page and a same-origin summary endpoint',async t=>{
   let called=0;
