@@ -44,3 +44,75 @@ test('project labels keep paths and count sessions by agent',()=>{
   assert.equal(labels.get('/one'),'/one (1) · Codex 1');
   assert.equal(labels.get('/mixed project'),'/mixed project (3) · Claude Code 1 · Codex 2');
 });
+test('desktop session list shows exact next batch size and recalculates on filter changes',()=>{
+  const makeNode=(tag='div')=>{
+    const node={
+      tag,children:[],value:'',textContent:'',innerHTML:'',className:'',title:'',type:'',hidden:false,
+      setAttribute(){},
+      append(...items){
+        for(const item of items){
+          if(item.tag==='fragment') this.children.push(...item.children);
+          else this.children.push(item);
+        }
+      },
+      replaceChildren(...items){this.children=[];this.append(...items);},
+      remove(){
+        const i=history.children.indexOf(this);
+        if(i>=0) history.children.splice(i,1);
+      }
+    };
+    return node;
+  };
+  const nodes=new Map();
+  const get=id=>{if(!nodes.has(id))nodes.set(id,makeNode());return nodes.get(id);};
+  const history=get('history');
+  const marks=Object.fromEntries(Object.keys(agents).map(k=>[k,'']));
+  const ctx={
+    document:{
+      createDocumentFragment:()=>makeNode('fragment'),
+      createElement:tag=>makeNode(tag)
+    },
+    get,agents,marks,clean:s=>s,message(){},request(){},direction(){},
+    agentList:Object.keys(agents)
+  };
+  const api=runInNewContext(
+    readFileSync('web/desktop.js','utf8')+';({drawHistory,setCatalog:rows=>{catalog=rows;}})',
+    ctx
+  );
+  const rows=(n,folder='/alpha')=>Array.from({length:n},(_,i)=>({
+    key:'k'+i,agent:'codex',folder,title:'Session '+i,modified:1700000000000+i
+  }));
+  const moreBtn=()=>history.children.find(c=>c.tag==='button'&&c.className==='link');
+
+  // 60 matches: no button
+  api.setCatalog(rows(60));
+  api.drawHistory();
+  assert.equal(moreBtn(),undefined);
+
+  // 61 matches: singular label for 1 remaining session
+  api.setCatalog(rows(61));
+  api.drawHistory();
+  assert.equal(moreBtn()?.textContent,'Show 1 more session');
+  assert.equal(moreBtn()?.type,'button');
+  moreBtn().onclick();
+  assert.equal(moreBtn(),undefined);
+
+  // 125 matches: 60 then 5 then gone
+  api.setCatalog(rows(125));
+  api.drawHistory();
+  assert.equal(moreBtn()?.textContent,'Show 60 more sessions');
+  moreBtn().onclick();
+  assert.equal(moreBtn()?.textContent,'Show 5 more sessions');
+  moreBtn().onclick();
+  assert.equal(moreBtn(),undefined);
+
+  // Filtering recalculates the remaining batch count
+  api.setCatalog([...rows(65,'/alpha'),...rows(62,'/beta')]);
+  get('projects').value='/beta';
+  api.drawHistory();
+  assert.equal(moreBtn()?.textContent,'Show 2 more sessions');
+  get('projects').value='';
+  get('query').value='Session 1';
+  api.drawHistory();
+  assert.equal(moreBtn(),undefined);
+});
