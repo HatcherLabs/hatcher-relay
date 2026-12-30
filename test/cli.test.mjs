@@ -40,9 +40,17 @@ test('a help flag does not hide unknown commands or invalid options',()=>{
   run(['preview','--help','--unknown'],{status:2});
 });
 
-test('select messages by number',()=>{
+test('preview accepts the last message number from the listing',()=>{
   const listing=JSON.parse(run(['preview',demo,'--list-messages']).stdout);
-  assert.equal(listing.length,4);
+  assert.deepEqual(listing.map(message=>message.number),[1,2,3,4]);
+  const last=listing.at(-1);
+  assert.match(last.text,/browser test still fails/);
+  const preview=run(['preview',demo,'--select',String(last.number)]).stdout;
+  assert.match(preview,/browser test still fails/);
+  assert.doesNotMatch(preview,/Fix the export button/);
+});
+
+test('select messages by number',()=>{
   const preview=run(['preview',demo,'--select','1,4']).stdout;
   assert.match(preview,/browser test still fails/);
   assert.doesNotMatch(preview,/download handler/);
