@@ -83,6 +83,17 @@ test('character budget keeps both ends and discloses truncation',()=>{
   assert.match(result.prompt,/First[\s\S]+omitted[\s\S]+Last/);
 });
 
+test('shortening a handoff does not split an emoji surrogate pair',()=>{
+  for(const prefix of ['','a']){
+    const result=compose({source:'claude',target:'codex',limit:1500,
+      entries:[{role:'user',text:prefix+'🟢'.repeat(2500)}],selected:new Set([0])});
+    assert.ok(result.shortened);
+    assert.ok(result.prompt.length<=1500);
+    assert.ok(result.prompt.isWellFormed());
+    assert.match(result.prompt,/Middle omitted/);
+  }
+});
+
 test('Hatcher task notes preserve historical failures and unchecked references',()=>{
   const parsed=parseSession(readFileSync('examples/task.json','utf8'));
   const {prompt}=compose({...parsed,source:'codex',target:'claude'});
