@@ -567,8 +567,15 @@ function compose({entries,source,target,selected=suggested(entries),limit=12000,
   }).join('\n\n'));
   const shortened=body.length>room;
   const gap='\n\n[Middle omitted to fit the preview budget]\n\n';
-  const first=Math.floor((room-gap.length)*0.35);
-  const clipped=shortened?body.slice(0,first)+gap+body.slice(-(room-gap.length-first)):body;
+  let first=Math.floor((room-gap.length)*0.35);
+  // Never cut between the two halves of a surrogate pair (e.g. an emoji).
+  const splitsPair=at=>at>0&&at<body.length&&
+    body.charCodeAt(at-1)>=0xd800&&body.charCodeAt(at-1)<=0xdbff&&
+    body.charCodeAt(at)>=0xdc00&&body.charCodeAt(at)<=0xdfff;
+  if(splitsPair(first))first--;
+  let last=body.length-(room-gap.length-first);
+  if(splitsPair(last))last++;
+  const clipped=shortened?body.slice(0,first)+gap+body.slice(last):body;
   return {originalLength:intro.length+proof.length+2+body.length+suffix.length,prompt:intro+proof+'\n\n'+clipped+suffix,shortened};
 }
 
