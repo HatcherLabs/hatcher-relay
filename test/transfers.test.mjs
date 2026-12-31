@@ -83,6 +83,34 @@ test('character budget keeps both ends and discloses truncation',()=>{
   assert.match(result.prompt,/First[\s\S]+omitted[\s\S]+Last/);
 });
 
+test('rejects a budget that leaves no room for excerpts beside fixed evidence',()=>{
+  const options={source:'claude',target:'codex',limit:1500,
+    entries:[{role:'user',text:'a'.repeat(5000)}],selected:new Set([0])};
+  assert.throws(()=>compose({...options,evidence:'x'.repeat(1550)}),/Increase the preview budget/);
+});
+
+test('rejects a shortened preview with an empty excerpt slice',()=>{
+  const options={source:'claude',target:'codex',limit:1500,
+    entries:[{role:'user',text:'a'.repeat(5000)}],selected:new Set([0])};
+  const short=compose({...options,entries:[{role:'user',text:'a'}],evidence:'x'});
+  const fixed=short.originalLength-'User\n> a'.length;
+  const gap='\n\n[Middle omitted to fit the preview budget]\n\n';
+  // The current budget reserves two more separator characters than the final prompt.
+  const evidence='x'.repeat(1+options.limit-fixed-2-gap.length-2);
+  assert.throws(()=>compose({...options,evidence}),/Increase the preview budget/);
+  // One extra character permits a nonempty excerpt at each end.
+  const fitting=compose({...options,evidence:evidence.slice(1)});
+  assert.ok(fitting.prompt.length<=options.limit);
+  assert.match(fitting.prompt,/U\n\n\[Middle omitted to fit the preview budget\]\n\naa/);
+  assert.ok(fitting.prompt.includes(evidence.slice(1)));
+  assert.match(fitting.prompt,/No approvals transfer/);
+  assert.match(fitting.prompt,/End of excerpts. Report uncertainties and propose the next step./);
+  const complete=compose({...options,evidence,entries:[{role:'user',text:'a'}]});
+  assert.equal(complete.shortened,false);
+  assert.equal(complete.prompt.length,complete.originalLength);
+  assert.match(complete.prompt,/User\n> a/);
+});
+
 test('shortening a handoff does not split an emoji surrogate pair',()=>{
   for(const prefix of ['','a']){
     const result=compose({source:'claude',target:'codex',limit:1500,

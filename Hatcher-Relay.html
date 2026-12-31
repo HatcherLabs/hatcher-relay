@@ -575,6 +575,8 @@ function compose({entries,source,target,selected=suggested(entries),limit=12000,
   if(splitsPair(first))first--;
   let last=body.length-(room-gap.length-first);
   if(splitsPair(last))last++;
+  if(shortened&&(first<=0||last>=body.length))
+    throw Error('Increase the preview budget to fit the evidence and excerpts.');
   const clipped=shortened?body.slice(0,first)+gap+body.slice(last):body;
   return {originalLength:intro.length+proof.length+2+body.length+suffix.length,prompt:intro+proof+'\n\n'+clipped+suffix,shortened};
 }
