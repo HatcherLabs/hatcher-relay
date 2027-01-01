@@ -1,4 +1,4 @@
 {"type":"user","message":{"role":"user","content":"Fix the export button in the reports view. Preserve keyboard navigation."}}
 {"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"I changed the download handler and added a keyboard test."}]}}
 {"type":"user","message":{"role":"user","content":"Did the browser checks pass?"}}
-{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Unit tests passed. The browser test still fails when the report has no rows. The release has not been verified."}]}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Unit tests passed. The browser test still fails when the report has no rows. The release has not been verified.\nCommand: npm run test:browser -- reports.spec.ts -g \"empty report\"\nFixture: empty-report.json (rows: [])\nObserved: exit 1, expected a CSV header, received an empty file.\nTried: waiting for the download. The file arrived, but it was still empty."}]}}

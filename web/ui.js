@@ -27,6 +27,7 @@ let destination='codex', smart=false, memory='', savedNotes='';
 const agentList=Object.keys(agents);
 for(const name of agentList) if(!marks[name]) marks[name]='<span class="agentMark '+name+'">'+agents[name][0]+'</span>';
 let source='claude', session=null, selected=new Set(), modified=false;
+let draftBlockers=[];
 const editor=get('editor');
 let visible=[], selectedOnly=false;
 const searchBox=get('findMessage');
@@ -81,12 +82,14 @@ function render(){
   get('tabs').hidden=!!session;
   get('reset').hidden=get('review').hidden=!session;
   modified=false;
+  draftBlockers=[];
   if(session){
     get('smart').setAttribute('aria-pressed',String(smart));
     get('full').setAttribute('aria-pressed',String(!smart));
     memoryLabel();
     const result=compose({entries:session.entries,source,target:destination,selected,smart,memory,limit:Number(get('budget').value)});
     editor.value=result.prompt;
+    draftBlockers=result.blockers||[];
     baseline=smart?compose({entries:session.entries,source,target:destination,selected,memory}).originalLength:result.originalLength;
     get('cut').textContent=result.shortened?'Middle omitted':'';
     updateSelection();

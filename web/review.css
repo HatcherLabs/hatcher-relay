@@ -1,3 +1,9 @@
+#blockerWarning{margin:8px 20px;padding:10px 12px;border-left:3px solid #d59822;background:#fff3d4;color:#74400a;font-size:14px;line-height:1.45}
+.dark #blockerWarning{background:#392e19;color:#ffdb91}
+#reproForm label{display:block;margin:14px 0;font-weight:600;font-size:14px}
+#reproForm :is(input,textarea){display:block;width:100%;margin-top:5px;font:14px/1.5 Consolas,monospace;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:9px}
+#reproForm textarea{min-height:78px}
+#reproNote{font-size:14px;color:var(--ink)}
 #theme,#archive{font:24px/1 "Segoe UI Symbol",sans-serif;width:34px;border-radius:10px}
 #archive{font-size:27px}
 #reviewBar{display:flex;align-items:center;padding:0 20px 10px;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted)}

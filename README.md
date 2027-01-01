@@ -80,6 +80,19 @@ Only use a trusted Ollama service on `127.0.0.1:11434` with [cloud features disa
 
 Select **Smart handoff** for a local summary of the checked messages. It extracts short passages about the goal, decisions, errors, checks, follow-up work and recent requests. Bracketed numbers refer to the displayed message numbers. English and Romanian keyword rules can miss context or misclassify a sentence. Check the excerpts and edit the preview. No AI service or API key is involved. For long sessions choose **Select all** first if you want to include every loaded message.
 
+Try **Load example → Smart handoff**. In message [4], the unit tests pass but the empty report fails. The command and fixture illustrate a fictional project. Delete the browser failure in the preview to see a warning. Undo the edit to clear it. This compares the text and source numbers of detected blockers against the current Smart handoff, ignoring spacing. It can flag a paraphrase or a budget cut. Changing the selection rebuilds the baseline. The warning never restores text or blocks export.
+
+Use **Add repro** to append reviewed details to an edited draft. For automatic extraction in Smart handoff or CLI `--smart`, put each detail on its own line outside code fences, for example
+
+~~~text
+Command: npm run test:browser -- reports.spec.ts -g "empty report"
+Fixture: empty-report.json (rows: [])
+Observed: exit 1, expected a CSV header, received an empty file.
+Tried: waiting for the download. The file arrived, but it was still empty.
+~~~
+
+Relay keeps up to six labeled reproduction lines and three recent attempts. Check that the command, inputs and result belong together. Verify the command and get approval before running it. If the failure changes or disappears, stop and report what changed. Relay itself never runs the recorded command.
+
 Open **Project memory** to write notes, **Draft from selection** or import up to 4,000 characters of UTF-8 text. **Add to preview** attaches notes to the current handoff. **Detach** removes them from the generated preview. Export Markdown to reuse the notes on another machine or with the CLI.
 
 On Windows, choose a project folder and use **Save on PC** to persist notes in plain text under `%LOCALAPPDATA%\HatcherRelay\Notes`. The filename is derived from the folder path. Sessions in that folder can reuse the notes across agents. They stay out of subsequent previews until explicitly attached. **Forget** deletes the saved copy only. Exported files, existing previews and clipboard contents remain. A moved or renamed project has a different key. Review notes before saving and avoid sensitive data.

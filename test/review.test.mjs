@@ -2,9 +2,51 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {agents,estimate,compose,modelHandoff} from '../lib/transfer.mjs';
+import {agents,estimate,compose,modelHandoff,clean} from '../lib/transfer.mjs';
+import {changedBlockers,verifyFirst} from '../lib/brief.mjs';
 import {summarize} from '../lib/model.mjs';
 import {companion} from '../companion.mjs';
+
+test('adding a repro requires review after filtering and respects edits and budget',()=>{
+  const nodes=new Map();
+  function get(id){
+    if(!nodes.has(id))nodes.set(id,{value:'',setAttribute(){},focus(){}});
+    return nodes.get(id);
+  }
+  const editor=get('editor'),form=get('reproForm');
+  const ctx={get,editor,clean,changedBlockers,verifyFirst,estimate,desktop:false,window:{},
+    matchMedia:()=>({matches:false}),document:{documentElement:{classList:{toggle(){}}}},
+    draftBlockers:['[1] Test failed.'],session:{},baseline:0};
+  runInNewContext(readFileSync('web/review.js','utf8'),ctx);
+  form.elements={namedItem:get};
+  get('reproDialog').close=()=>{form.closed=true;};
+  const submit=()=>form.onsubmit({preventDefault(){}});
+  editor.oninput=ctx.updateEstimate;
+  editor.value='My edited draft';
+  get('budget').value='3000';
+  get('command').value='npm test';
+  get('fixture').value='token=private-value';
+  get('tried').value='Waited.\nStill empty.';
+  submit();
+  assert.match(get('reproNote').textContent,/filtered/);
+  assert.equal(get('fixture').value,'[hidden]');
+  assert.equal(editor.value,'My edited draft');
+  get('budget').value='10';
+  submit();
+  assert.match(get('reproNote').textContent,/exceed/);
+  assert.equal(editor.value,'My edited draft');
+  get('budget').value='3000';
+  submit();
+  assert.ok(form.closed);
+  assert.ok(editor.value.startsWith('My edited draft'));
+  assert.match(editor.value,/> Command: npm test/);
+  assert.match(editor.value,/> Tried: Waited\.\n> Still empty\./);
+  assert.doesNotMatch(editor.value,/private-value/);
+  assert.equal(get('blockerWarning').hidden,false);
+  editor.value+='\n> [1] Test failed.';
+  editor.oninput();
+  assert.equal(get('blockerWarning').hidden,true);
+});
 
 test('token estimate compares untrimmed excerpts with the edited preview',()=>{
   const x={entries:[{role:'user',text:'abc'.repeat(1000)}],source:'claude',target:'codex'};

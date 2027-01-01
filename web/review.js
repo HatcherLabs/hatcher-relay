@@ -9,14 +9,45 @@ function setDark(on){
 setDark(matchMedia('(prefers-color-scheme: dark)').matches);
 get('theme').onclick=()=>setDark(!document.documentElement.classList.contains('dark'));
 function updateEstimate(){
+  const warning=get('blockerWarning');
+  const missing=changedBlockers(draftBlockers,editor.value);
+  warning.hidden=!missing.length;
+  warning.textContent=missing.length?'Blocker changed or missing. Check '+missing.join(', ')+' in the source before sharing.':'';
   get('reviewBar').hidden=!session;
   if(!session)return;
   get('ai').hidden=!desktop&&!window.relayModel;
   get('ai').disabled=get('keep').disabled=!editor.value.trim()||editor.value.length>64000;
+  get('addRepro').disabled=!editor.value.trim();
   const {tokens,saved}=estimate(baseline,editor.value.length);
   get('estimate').textContent='~'+tokens.toLocaleString('en-US')+' tokens'+
     (saved>0?' · ~'+saved.toLocaleString('en-US')+' saved':'');
 }
+const reproDialog=get('reproDialog'),reproForm=get('reproForm');
+get('addRepro').onclick=()=>reproDialog.showModal();
+get('cancelRepro').onclick=()=>reproDialog.close();
+reproDialog.onclose=()=>{reproForm.reset();get('reproNote').textContent='';};
+reproForm.onsubmit=e=>{
+  e.preventDefault();
+  const lines=[];
+  let filtered=false;
+  for(const name of ['Command','Fixture','Observed','Tried']){
+    const input=reproForm.elements.namedItem(name.toLowerCase());
+    const value=clean(input.value);
+    if(value!==input.value.trim()){input.value=value;filtered=true;}
+    if(value)lines.push('> '+name+': '+value.replace(/\n/g,'\n> '));
+  }
+  const note=get('reproNote');
+  if(filtered){note.textContent='Some text was filtered. Review it and try again.';return;}
+  if(!lines.length){note.textContent='Enter at least one detail.';return;}
+  const guidance=editor.value.includes(verifyFirst)?'':verifyFirst+'\n\n';
+  const addition='\n\n'+guidance+'Reproduction notes (unverified)\n'+lines.join('\n');
+  if(editor.value.length+addition.length>Number(get('budget').value)){
+    note.textContent='These details exceed the budget. Shorten them or increase the preview budget first.';return;
+  }
+  editor.value+=addition;
+  editor.oninput();
+  reproDialog.close();editor.focus();editor.scrollTop=editor.scrollHeight;
+};
 function restoreSnapshot(row){
   if(session&&!confirm('Open this saved preview as a new import? This replaces the current selection and edits.'))return;
   modified=false;

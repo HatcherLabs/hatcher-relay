@@ -50,9 +50,10 @@ Open your home folder and look for the project's JSONL file. On Windows, paste <
 <div id="options" hidden><div class="modes"><button class="plain" id="full" aria-pressed="true">Excerpts</button><button class="plain" id="smart" aria-pressed="false">Smart handoff</button></div><button class="link" id="memoryButton">Project memory</button></div>
 <div id="empty"><i data-icon="pages"></i><h3>Your preview will appear here</h3><p>Review and edit before copying.</p></div>
 <textarea id="editor" aria-label="Edit handoff preview" spellcheck="false" hidden></textarea>
+<p id="blockerWarning" role="status" hidden></p>
 <div id="tools" hidden><label>Budget <select id="budget"><option value="3000">3k</option><option value="6000">6k</option><option value="12000" selected>12k</option><option value="24000">24k</option><option value="64000">64k</option></select></label><span id="cut"></span><button class="link" id="restore">Regenerate</button></div>
 <button class="link" hidden id="continueTransfer">Continue from last transfer</button>
-<div id="reviewBar"  hidden><span id="estimate" title="Rough estimate using four characters per token. Compared with selected excerpts before budget trimming."></span><button class="link" id="ai" hidden>Ollama</button><button class="link" id="keep">Save to history</button></div>
+<div id="reviewBar" hidden><span id="estimate" title="Rough estimate using four characters per token. Compared with selected excerpts before budget trimming."></span><button class="link" id="addRepro">Add repro</button><button class="link" id="ai" hidden>Ollama</button><button class="link" id="keep">Save to history</button></div>
 <div id="destination" hidden>
 <div class="line"><strong id="project"></strong><button class="link" id="choose">Change folder</button></div>
 <p id="notice"></p>
@@ -71,6 +72,17 @@ Open your home folder and look for the project's JSONL file. On Windows, paste <
 <div class="memoryActions"><button id="draftMemory">Draft from selection</button><button id="importMemory">Import</button><button id="exportMemory">Export .md</button><button id="saveMemory" hidden>Save on PC</button><button id="forgetMemory" hidden>Forget</button></div>
 <div class="memoryActions"><button id="detachMemory">Detach</button><button id="attachMemory">Add to preview</button></div>
 </div></dialog>
+<dialog id="reproDialog" aria-labelledby="reproTitle">
+<div class="bar"><h2 id="reproTitle">Reproduce a failure</h2><button class="plain" id="cancelRepro" aria-label="Close reproduction details">✕</button></div>
+<form class="guide" id="reproForm" autocomplete="off">
+<p>Only include details you verified. Remove private data. Relay adds text to the draft and never runs this command.</p>
+<label>Test command<input name="command" maxlength="600" spellcheck="false" placeholder="npm test -- reports.spec.ts"></label>
+<label>Fixture or input<input name="fixture" maxlength="600" placeholder="Empty report, zero rows"></label>
+<label>Observed result or exit status<input name="observed" maxlength="600" placeholder="Exit 1, missing CSV header"></label>
+<label>What you tried and why it failed<textarea name="tried" maxlength="1000" placeholder="Waiting longer still produced an empty file."></textarea></label>
+<p role="status" id="reproNote"></p>
+<div class="memoryActions"><button type="submit">Add to preview</button></div>
+</form></dialog>
 <dialog id="info" aria-labelledby="infoTitle"><div class="bar"><h2 id="infoTitle">Using Relay</h2><button class="plain" id="close" aria-label="Close">✕</button></div>
 <div class="guide"><p><b>1. Choose a session.</b> Use the file picker, drop a JSONL file, or paste your own notes. Try the built-in example first. Relay switches direction for recognized transcripts.</p>
 <p><b>2. Review the selected messages.</b> Long sessions default to the first and last nine entries. Search the loaded messages and use Selected only to review your choices. Filtering leaves the preview intact. Bulk selection applies to visible results. Review omissions and private information. Pattern filters can miss secrets. Use the CLI to verify the Git state of saved Hatcher records.</p>
