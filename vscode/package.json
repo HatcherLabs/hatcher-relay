@@ -2,7 +2,7 @@
   "name": "hatcher-relay",
   "displayName": "Hatcher Relay",
   "publisher": "HatcherLabs",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Review selected text before sending it to a coding agent.",
   "license": "MIT",
   "repository": "https://github.com/HatcherLabs/hatcher-relay",
@@ -10,6 +10,14 @@
     "vscode": "^1.100.0"
   },
   "main": "./extension.cjs",
+  "files": [
+    "extension.cjs",
+    "lib/brief.mjs",
+    "lib/local.mjs",
+    "lib/transfer.mjs",
+    "LICENSE",
+    "README.md"
+  ],
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": false

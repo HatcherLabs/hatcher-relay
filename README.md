@@ -8,9 +8,15 @@ Move work between **Claude Code, Codex, Cursor, Gemini CLI and OpenCode**. Revie
 
 ![Reviewing a synthetic handoff offline](docs/relay.gif)
 
-[Install from npm](https://www.npmjs.com/package/hatcher-relay) · [Download the VS Code extension](https://github.com/HatcherLabs/hatcher-relay/releases/latest/download/hatcher-relay-0.6.0.vsix)
+[Install from npm](https://www.npmjs.com/package/hatcher-relay) · [Download the VS Code extension](https://github.com/HatcherLabs/hatcher-relay/releases/download/v0.7.0/hatcher-relay-0.7.0.vsix)
 
-## What's new in 0.6.0
+## What's new in 0.7.0
+
+Carry the failing case into the next conversation. [Smart handoff](#smart-handoff-and-project-memory) keeps labeled commands, fixtures, results and previous attempts with their message numbers. **Add repro** fills in missing details. If you edit out a detected blocker, the preview flags the source message for review. Try it offline with **Load example → Smart handoff**.
+
+The preview shows how many characters are over budget. You can clear both filters from an empty search. The desktop library shows counts by agent and how many sessions the next click will load.
+
+## Continue a handoff
 
 Filter sessions by project across agents. While visible, the library refreshes every minute. After a launch, **Continue from last transfer** loads messages appended to the source since the last opened snapshot. This tracks the end of the source even if you deselected or edited excerpts. Reopen the full conversation to recover omissions. Partial or rewritten sources fall back to full review. Local checkpoints store lengths and digests under %LOCALAPPDATA%/HatcherRelay/Library or ~/.hatcher-relay. Optional update checks request the latest release tag from GitHub on launch and once per day while open. No automatic installation.
 

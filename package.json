@@ -1,6 +1,6 @@
 {
   "name": "hatcher-relay",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "type": "module",
   "license": "MIT",
   "description": "Prepare local handoffs for Claude Code, Codex, Cursor, Gemini CLI and OpenCode.",

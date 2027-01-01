@@ -34,10 +34,11 @@ internal sealed class Library(string root)
         last=DateTime.UtcNow;
         try{
             using var client=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(4)};
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("Hatcher-Relay/0.6.0");
+            var current=typeof(Library).Assembly.GetName().Version!;
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Hatcher-Relay/"+current.ToString(3));
             using var json=JsonDocument.Parse(await client.GetStringAsync("https://api.github.com/repos/HatcherLabs/hatcher-relay/releases/latest"));
             var value=json.RootElement.GetProperty("tag_name").GetString()??"";
-            if(Regex.IsMatch(value,@"^v\d+\.\d+\.\d+$")&&Version.TryParse(value[1..],out var v)&&v>new Version(0,6,0))tag=value;
+            if(Regex.IsMatch(value,@"^v\d+\.\d+\.\d+$")&&Version.TryParse(value[1..],out var v)&&v>current)tag=value;
         }catch{}
         return tag;
     }

@@ -33,7 +33,15 @@ test('exact append only after reviewed dispatch',async t=>{
 });
 test('only newer stable tags',()=>{
   assert.equal(newer('v0.10.0'),true);
-  for(const s of ['v0.6.0','v0.4.10','v0.7.0-rc'])assert.equal(newer(s),false);
+  for(const s of ['v0.7.0','v0.6.0','v0.4.10','v0.7.1-rc'])assert.equal(newer(s),false);
+});
+test('desktop, extension and companion follow the CLI release',()=>{
+  const {version}=JSON.parse(readFileSync('package.json','utf8'));
+  assert.equal(JSON.parse(readFileSync('vscode/package.json','utf8')).version,version);
+  assert.ok(readFileSync('desktop/HatcherRelay.csproj','utf8').includes('<Version>'+version+'</Version>'));
+  const [major,minor,patch]=version.split('.').map(Number);
+  assert.equal(newer('v'+version),false);
+  assert.equal(newer('v'+[major,minor,patch+1].join('.')),true);
 });
 test('project labels keep paths and count sessions by agent',()=>{
   const {projectLabels}=runInNewContext(readFileSync('web/desktop.js','utf8')+';({projectLabels})',{agents,agentList:Object.keys(agents)});
