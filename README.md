@@ -8,7 +8,7 @@ Move work between **Claude Code, Codex, Cursor, Gemini CLI and OpenCode**. Revie
 
 ![Reviewing a synthetic handoff offline](docs/relay.gif)
 
-[Install from npm](https://www.npmjs.com/package/hatcher-relay) · [Download the VS Code extension](https://github.com/HatcherLabs/hatcher-relay/releases/download/v0.8.1/hatcher-relay-0.8.1.vsix)
+[Download CLI 0.8.1 from GitHub](https://github.com/HatcherLabs/hatcher-relay/releases/download/v0.8.1/hatcher-relay-0.8.1.tgz) · [npm registry](https://www.npmjs.com/package/hatcher-relay) · [Download the VS Code extension](https://github.com/HatcherLabs/hatcher-relay/releases/download/v0.8.1/hatcher-relay-0.8.1.vsix)
 
 ## What's new in 0.8.1
 
@@ -26,7 +26,14 @@ Optional AgentCarry support reads a saved plain-text report. Run `ac prime --cha
 
 Filter sessions by project across agents. While visible, the library refreshes every minute. After a launch, **Continue from last transfer** loads messages appended to the source since the last opened snapshot. This tracks the end of the source even if you deselected or edited excerpts. Reopen the full conversation to recover omissions. Partial or rewritten sources fall back to full review. Local checkpoints store lengths and digests under %LOCALAPPDATA%/HatcherRelay/Library or ~/.hatcher-relay. Optional update checks request the latest release tag from GitHub on launch and once per day while open. No automatic installation.
 
-Run **npx hatcher-relay preview FILE --to codex** with a Claude Code transcript. See [VS Code](vscode) for editor transfers.
+For the GitHub release, download the CLI archive above. In an empty directory containing the archive, use Node.js 22+ and replace FILE with the path to your Claude Code transcript.
+
+```sh
+tar -xzf hatcher-relay-0.8.1.tgz
+node package/relay.mjs preview FILE --to codex
+```
+
+The command `npx hatcher-relay` uses the npm registry, which may have an earlier version. See [VS Code](vscode) for editor transfers.
 
 ## Windows desktop
 
