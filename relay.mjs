@@ -4,6 +4,7 @@ import {readFileSync,statSync,writeFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {createInterface} from 'node:readline/promises';
 import {summarize} from './lib/model.mjs';
+import {compareBaseline,baselineNote} from './lib/baseline.mjs';
 import {agents,modelHandoff,compose,parseSession,maxBytes,other,suggested} from './lib/transfer.mjs';
 import {discover,executable} from './lib/local.mjs';
 import {read} from './vendor/agent-skills/base.mjs';
@@ -22,6 +23,7 @@ const help = [
   '  node relay.mjs save DRAFT.json --out NEW_FOLDER',
   '  node relay.mjs check handoff.json [--runs runs.json | --live]',
   '  node relay.mjs check handoff.json --ci OWNER/REPO (--snapshot FILE | --live)',
+  '  Add --baseline FULL_SHA to check, preview or start to review changes since a local commit.',
   '',
   'Preview and start support --select 1,3,4 (one-based), --limit 12000,',
   'and optional --runs FILE for saved Hatcher records. Start requires an',
@@ -39,6 +41,7 @@ async function main() {
     ['start',['from','to','select','limit','runs','smart','memory']]
   ]);
   if(!flags.has(cmd)) throw Error('Unknown command. Run with --help.');
+  if(['check','preview','start'].includes(cmd))flags.get(cmd).push('baseline');
   if(args.length===1 && ['--help','-h'].includes(args[0])) return console.log(help);
   const options=Object.fromEntries(flags.get(cmd).map(k=>[k,{type:['live','list-messages','smart'].includes(k)?'boolean':'string',multiple:true}]));
   let parsed;
@@ -75,7 +78,8 @@ async function main() {
     } else if(record.task.github) github={identity:'unchecked'};
     return {workspace:changes.length?'changed':'matched',changes,github,authorizationTransferred:false};
   }
-  if(cmd==='check') return console.log(JSON.stringify(inspect(read(file)),null,2));
+  const baseline=opt.baseline?compareBaseline(root(),opt.baseline):undefined;
+  if(cmd==='check') return console.log(JSON.stringify({...inspect(read(file)),baseline},null,2));
   const stats=statSync(file);
   if(!stats.isFile()||stats.size>maxBytes) throw Error('Choose a local file up to 64 MiB.');
   const parsedSession=parseSession(readFileSync(file,'utf8'),{strict:/\.jsonl?$/i.test(file)});
@@ -100,6 +104,11 @@ async function main() {
       .map(x=>'#'+x.run+' attempt '+x.attempt+' '+(x.conclusion||x.status)).join(', ');
     if(cmd==='start' && report.changes.length) throw Error('Workspace changed. Run check and review with preview before continuing manually.');
   }
+  if(baseline){
+    evidence=[evidence,baselineNote(baseline)].filter(Boolean).join('\n');
+    if(cmd==='start' && baseline.reviewRequired)
+      throw Error('Review test and config changes with preview before continuing manually.');
+  }
   let memory='';
   if(opt.memory){
     const info=statSync(opt.memory);
@@ -108,7 +117,7 @@ async function main() {
     if(memory.includes('\0'))throw Error('Use plain text project memory.');
   }
   let {prompt,shortened}=compose({entries,source,target,selected,limit:Number(opt.limit||12000),evidence,smart:opt.smart,memory});
-  if(opt.ollama)prompt=modelHandoff(await summarize(opt.ollama,prompt),source,target,Number(opt.limit||12000));
+  if(opt.ollama)prompt=modelHandoff(await summarize(opt.ollama,prompt),source,target,Number(opt.limit||12000),evidence);
   console.error(selected.size+'/'+entries.length+' selected | '+masked+' filtered | '+malformed+' malformed | '+skipped+' omitted'+(shortened?' | shortened':''));
   if(opt.out) {
     writeFileSync(opt.out,prompt+'\n',{mode:0o600,flag:'wx'});

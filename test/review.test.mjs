@@ -71,6 +71,9 @@ test('local model receives only a filtered preview after model verification',asy
   const wrapped=modelHandoff(answer,'claude','codex');
   assert.match(wrapped,/No approvals transfer/);
   assert.match(wrapped,/Unverified model summary/);
+  const withEvidence=modelHandoff(answer,'claude','codex',1500,'Review test and config changes.');
+  assert.ok(withEvidence.indexOf('Review test and config changes.')>0);
+  assert.ok(withEvidence.indexOf('Review test and config changes.')<withEvidence.indexOf('Unverified model summary'));
   assert.throws(()=>modelHandoff('a'.repeat(4000),'claude','codex',1500));
 });
 test('cloud, invalid names and nonlocal metadata stop before sending a preview',async()=>{

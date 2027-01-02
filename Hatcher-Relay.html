@@ -457,8 +457,8 @@ const agents = {claude:'Claude Code', codex:'Codex',cursor:'Cursor',gemini:'Gemi
 const maxBytes = 64 * 1024 * 1024;
 const other = name => name === 'claude' ? 'codex' : 'claude';
 
-function modelHandoff(text,source,target,limit=12000) {
-  const preview=compose({entries:[{role:'Unverified model summary',text:clean(text)}],source,target,limit});
+function modelHandoff(text,source,target,limit=12000,evidence='') {
+  const preview=compose({entries:[{role:'Unverified model summary',text:clean(text)}],source,target,limit,evidence});
   if(preview.shortened)throw Error('Increase the preview budget to fit the summary.');
   return preview.prompt;
 }

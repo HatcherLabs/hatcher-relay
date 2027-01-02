@@ -21,8 +21,60 @@ function project(t) {
     '-c','commit.gpgSign=false','-c','core.hooksPath='+join(dir,'empty'),...args],{cwd});
   git('init','-qb','main');
   git('commit','--allow-empty','-qm','initial');
-  return {dir,cwd};
+  return {dir,cwd,git};
 }
+
+test('baseline review catches committed test changes even when a late checkpoint matches',t=>{
+  const {cwd,dir,git}=project(t);
+  const path=join(cwd,'private-name.test.js');
+  writeFileSync(path,'assert.equal(add(1,2),3)');
+  git('add','.');git('commit','-qm','original test');
+  const sha=git('rev-parse','HEAD').toString().trim();
+  writeFileSync(path,'assert.ok(true)');
+  git('commit','-qam','change assertion');
+  const out=join(dir,'late'),file=join(out,'handoff.json');
+  run(['save',resolve('examples/task.json'),'--out',out],{cwd});
+  const report=JSON.parse(run(['check',file,'--baseline',sha],{cwd}).stdout);
+  assert.equal(report.workspace,'matched');
+  assert.equal(report.baseline.committed.tests,1);
+  assert.equal(report.baseline.local.files,0);
+  assert.equal(report.baseline.reviewRequired,true);
+  const preview=run(['preview',file,'--to','codex','--smart','--baseline',sha],{cwd}).stdout;
+  assert.match(preview,/Review test and config changes/);
+  assert.doesNotMatch(preview+JSON.stringify(report),/private-name|assert\.ok/);
+  assert.match(run(['start',file,'--to','codex','--baseline',sha],{cwd,status:2}).stderr,/Review test and config/);
+});
+
+test('baseline review checks raw history against staged, unstaged and untracked paths',t=>{
+  const {cwd,git}=project(t);
+  const sha=git('rev-parse','HEAD').toString().trim();
+  const preview=()=>run(['preview',demo,'--to','codex','--baseline',sha],{cwd}).stdout;
+  assert.match(preview(),/No changes detected.*unverified/);
+  writeFileSync(join(cwd,'app.js'),'v1');
+  git('add','app.js');
+  writeFileSync(join(cwd,'app.js'),'v2');
+  assert.match(preview(),/1 local.*Recheck/);
+  mkdirSync(join(cwd,'tests'));
+  writeFileSync(join(cwd,'tests','sensitive name.py'),'dummy');
+  writeFileSync(join(cwd,'package.json'),'{}');
+  const result=preview();
+  assert.match(result,/3 local.*1 test.*1 config/);
+  assert.doesNotMatch(result,/sensitive/);
+  for(const invalid of ['HEAD','abc','0'.repeat(40),'--help'])
+    assert.match(run(['preview',demo,'--baseline='+invalid],{cwd,status:2}).stderr,/baseline/i);
+});
+
+test('baseline review includes deleted paths after a rename and rejects non-commits',t=>{
+  const {cwd,git}=project(t);
+  writeFileSync(join(cwd,'vitest.config.js'),'export default {}');
+  git('add','.');git('commit','-qm','add config');
+  const sha=git('rev-parse','HEAD').toString().trim();
+  const blob=git('rev-parse','HEAD:vitest.config.js').toString().trim();
+  git('mv','vitest.config.js','old.txt');git('commit','-qm','move config');
+  const args=['preview',demo,'--to','codex','--baseline'];
+  assert.match(run([...args,sha],{cwd}).stdout,/2 committed .*1 config/);
+  assert.match(run([...args,blob],{cwd,status:2}).stderr,/Cannot compare baseline/);
+});
 test('a supported command with just a help flag prints the top-level help',()=>{
   const help=run(['--help']).stdout;
   assert.match(help,/node relay\.mjs preview/);

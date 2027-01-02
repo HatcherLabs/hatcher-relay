@@ -162,6 +162,21 @@ The example finds two matching workflow runs with different outcomes. A matching
 
 A saved record can flag a different checkout, commit, branch, index or unstaged and untracked changes. A mismatch prevents `start` with that record. Git fingerprints are a local comparison, not a backup or proof of authenticity. A raw transcript has no Git fingerprint. The offline HTML app treats saved tasks as notes and cannot inspect the worktree.
 
+### Review changes since a task began
+
+A saved handoff can match the current checkout even if someone changed a test before saving it. From a trusted checkout, record the full commit ID **before** work begins, ideally with a clean tree. Keep it separately from the conversation.
+
+```sh
+BASE=$(git rev-parse HEAD)
+# After the work, use the same BASE value.
+node /path/to/relay.mjs preview /path/to/session.jsonl --to codex --smart --baseline "$BASE"
+node /path/to/relay.mjs check ../relay-checkpoint/handoff.json --baseline "$BASE"
+```
+
+The CLI compares that local commit with HEAD and separately counts staged, unstaged and untracked paths. Only counts and commit IDs appear in the baseline report. Review the diff locally. With `--baseline`, changes to recognized test or configuration paths stop `start` for manual review. Other edits prompt a reminder to recheck results. Missing commits stop the comparison. Omit the option for the original workflow.
+
+This is a filename heuristic. It flags legitimate test improvements too. It cannot determine when checks ran, whether an assertion got weaker, or what changed in ignored files. Committed changes are a net diff. A reverted edit may leave no trace. Relay never runs commands from the transcript.
+
 ### Check CI for the saved commit
 
 Run this in the trusted checkout where the handoff was created. Replace the repository name with the intended GitHub repository. The command uses the exact saved `workspace.head` even if your branch has advanced. It reports local changes separately from GitHub's combined checks.
