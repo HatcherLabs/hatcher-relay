@@ -64,6 +64,34 @@ test('baseline review checks raw history against staged, unstaged and untracked 
     assert.match(run(['preview',demo,'--baseline='+invalid],{cwd,status:2}).stderr,/baseline/i);
 });
 
+test('baseline review keeps all 101 local files when path details stop at 100',t=>{
+  const {cwd,dir,git}=project(t);
+  const sha=git('rev-parse','HEAD').toString().trim();
+  const out=join(dir,'saved'),file=join(out,'handoff.json');
+  run(['save',resolve('examples/task.json'),'--out',out],{cwd});
+  const names=new Set();
+  for(let i=0;i<101;i++){
+    const name='candidate-'+String(i).padStart(3,'0')+'.txt';
+    writeFileSync(join(cwd,name),'synthetic fixture');
+    names.add(name);
+  }
+  const args=['check',file,'--baseline',sha];
+  const plain=JSON.parse(run(args,{cwd}).stdout);
+  const detailed=JSON.parse(run([...args,'--paths'],{cwd}).stdout);
+  assert.equal(plain.baseline.local.files,101);
+  assert.equal(detailed.baseline.local.files,101);
+  assert.deepEqual(detailed.baseline.local,plain.baseline.local);
+  assert.deepEqual(detailed.baseline.committed,plain.baseline.committed);
+  assert.equal(plain.baseline.committed.files,0);
+  assert.equal(Object.hasOwn(plain.baseline,'paths'),false);
+  assert.doesNotMatch(JSON.stringify(plain),/candidate-/);
+  assert.deepEqual(detailed.baseline.paths.committed,[]);
+  const listed=detailed.baseline.paths.local;
+  assert.equal(listed.length,100);
+  assert.equal(new Set(listed).size,100);
+  assert.ok(listed.every(name=>names.has(name)));
+});
+
 test('baseline review includes deleted paths after a rename and rejects non-commits',t=>{
   const {cwd,git}=project(t);
   writeFileSync(join(cwd,'vitest.config.js'),'export default {}');
