@@ -97,3 +97,14 @@ html[data-desktop] #editor{height:clamp(170px,calc(100vh - 580px),500px)}
 .catalogTools select{flex:1;min-width:120px;max-width:100%;padding:6px;border:1px solid #8794a5;border-radius:6px;color:inherit;background:inherit}
 .catalogTools input{width:auto;height:auto;vertical-align:middle}
 #newVersion,#continueTransfer{margin:6px 16px;font-size:14px}
+#gitPanel{padding:5px 10px;margin:4px 0 7px;border-radius:8px;font-size:13px;background:#e6edf7;color:#364862}
+#gitPanel[data-state="warn"]{background:#fff1cf;color:#744000;border-left:3px solid #c37a0a}
+#gitPanel[data-state="match"]{background:#dcf6ec;color:#104b40}
+.gitLine{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap}
+#gitState,#gitForget{margin-right:auto}
+#gitDetail{line-height:1.45}
+#gitDialog p,#gitDialog label{display:block;margin:12px 0;font-size:14px}
+#gitError{color:#982b1e}
+#gitSha{width:100%;padding:10px;border:1px solid #8794a5;border-radius:6px}
+#gitFolder,#gitSaved{overflow-wrap:anywhere}
+#gitPin{background:#135fee;color:white;padding:10px 14px;border-radius:8px;border:0;margin-left:auto}

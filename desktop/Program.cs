@@ -25,6 +25,7 @@ sealed class RelayWindow : Form
     string? openKey;
     string? folder;
     readonly Library library;
+    readonly GitReview git;
     static Library DefaultLibrary()=>new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"HatcherRelay","Library"));
     Selection? selection;
     bool busy;
@@ -38,6 +39,7 @@ sealed class RelayWindow : Form
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(800,650);
         library=state??DefaultLibrary();
+        git=new GitReview(library);
         Size = new Size(1240,880);
         Controls.Add(web);
         Shown += async (_,_) => await Init();
@@ -122,7 +124,7 @@ sealed class RelayWindow : Form
                 var result=await Task.Run(()=>Sessions.Read(row));
                 selection=result; openKey=id; folder=row.Folder; sent=false;
                 Reply(new {kind="session",key=id,agent=row.Agent,raw=result.Text,offset=library.Offset(result),partial=result.Partial,
-                    folder,exists=Directory.Exists(folder),notes=notes.Read(folder)});
+                    folder,exists=Directory.Exists(folder),notes=notes.Read(folder),git=await git.Read(folder)});
                 break;
             case "folder":
                 var import=req.GetProperty("key").GetString()=="import";
@@ -133,7 +135,15 @@ sealed class RelayWindow : Form
                         if(import){openKey="import";sent=false;}
                     } else {Reply(new {kind="cancel"});break;}
                 }
-                Reply(new {kind="folder",folder,exists=Directory.Exists(folder),notes=notes.Read(folder)});
+                Reply(new {kind="folder",folder,exists=Directory.Exists(folder),notes=notes.Read(folder),git=await git.Read(folder)});
+                break;
+            case "git":
+                if(folder==null||openKey==null||req.GetProperty("key").GetString()!=openKey)
+                    throw new InvalidOperationException("Select the project session again.");
+                var action=req.GetProperty("action").GetString();
+                if(action is not ("pin" or "check" or "forget"))throw new InvalidOperationException("Invalid Git action.");
+                var report=await git.Read(folder,action,req.GetProperty("sha").GetString()??"");
+                Reply(new {kind="git",key=openKey,git=report});
                 break;
             case "memory":
                 if (folder==null || openKey==null || req.GetProperty("key").GetString()!=openKey)
@@ -150,6 +160,11 @@ sealed class RelayWindow : Form
                     throw new InvalidOperationException("Choose a different destination.");
                 var binary=Sessions.Client(target) ?? throw new InvalidOperationException("Destination CLI not detected. Use Copy instead.");
                 var prompt=req.GetProperty("prompt").GetString() ?? "";
+                var comparison=await git.Read(folder);
+                if(comparison?.Pause==true){
+                    Reply(new {kind="git",key,git=comparison,paused=true});
+                    break;
+                }
                 var start=Sessions.LaunchInfo(binary,folder,prompt,target);
                 using (var process=Process.Start(start)) {
                     if(process==null) throw new InvalidOperationException("The terminal could not start.");

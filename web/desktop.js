@@ -84,13 +84,37 @@ function bindSession(row) {
   get('copy').setAttribute('aria-label',compact?'Copy preview':'Copy handoff');
   get('launch').hidden=get('destination').hidden=!row;
 }
+function gitStatus(report){
+  if(!report)return {title:'Git review off',detail:''};
+  if(report.unavailable)return {title:'Git check unavailable',detail:'Check Git and the saved commit. Reported results are unverified.',pause:true};
+  const {sha,head,committed,local,reviewRequired}=report;
+  const id=sha.slice(0,9);
+  if(!committed.files&&!local.files)return {title:'No Git changes · '+id,detail:'Reported checks remain unverified.'};
+  return {title:reviewRequired?'Tests or config changed':'Results may be stale',pause:true,
+    detail:'Since '+id+' → '+head.slice(0,9)+' · '+committed.files+' committed, '+local.files+' local. '+
+      (reviewRequired?'Review the test or configuration changes. ':'')+'Recheck reported results.'};
+}
+function drawGit(){
+  const panel=get('gitPanel'),status=gitStatus(active.git);
+  panel.hidden=!active.folder||!active.exists;
+  panel.dataset.state=status.pause?'warn':active.git?'match':'off';
+  get('gitState').textContent=status.title;
+  get('gitDetail').textContent=status.detail;
+  get('gitSet').textContent=active.git?'Manage':'Set baseline';
+  get('gitCheck').hidden=!active.git;
+  get('gitAttach').hidden=!status.pause;
+  for(const id of ['gitSet','gitPin','gitForget','gitCheck','gitAttach'])get(id).disabled=waiting||sent;
+  return status.pause;
+}
 function updateLaunch() {
   if(!active)return;
+  const paused=drawGit();
   const agent=destination;
   const title=agents[agent];
   get('project').textContent=active.folder||'Select a project folder';
   get('project').title=active.folder||'';
-  const issue=!clients[agent]?title+' CLI was not detected. Use Copy or install the CLI and refresh.':
+  const issue=paused?'Transfer paused. Review the changes, then copy manually or update the baseline after verification.':
+    !clients[agent]?title+' CLI was not detected. Use Copy or install the CLI and refresh.':
     !active.exists?'Select a project folder that exists on this PC.':
     editor.value.length>16000?'Shorten the preview to 16,000 characters for direct transfer.':
     editor.value.trimStart().startsWith('-')?'Start your handoff with text.':'';
@@ -117,7 +141,8 @@ function receive({data}) {
   message();
   if(data.kind==='summary') finishSummary(data.summary);
   if(data.kind==='error'){
-    if(memoryDialog.open)noteStatus(data.error);
+    if(get('gitDialog').open)get('gitError').textContent=data.error;
+    else if(memoryDialog.open)noteStatus(data.error);
     else message(data.error,true);
   }
   if(data.kind==='sessions'){
@@ -134,25 +159,32 @@ function receive({data}) {
     drawHistory();
   }
   if(data.kind==='session'){
-    function openPart(delta){
-      const row={key:data.key,agent:data.agent,folder:data.folder,exists:data.exists,partial:data.partial,notes:data.notes};
+    function openPart(delta,current=data){
+      const {key,agent,folder,exists,partial,notes,git}=current;
+      const row={key,agent,folder,exists,partial,notes,git};
       load(delta?data.raw.slice(data.offset):data.raw,true,false,row);
       if(active!==row)return;
       const button=get('continueTransfer');
       button.hidden=!data.offset;
       button.disabled=data.offset===data.raw.length;
       button.textContent=button.disabled?'No new messages':delta?'Show full conversation':'Continue from last transfer';
-      button.onclick=()=>openPart(!delta);
+      button.onclick=()=>openPart(!delta,{...active,notes:savedNotes});
     }
     openPart(false);
   }
   if(data.kind==='folder'&&active){
+    active.git=data.git;
     if(active.folder!==data.folder){
       active.folder=data.folder;active.exists=data.exists;
       savedNotes=data.notes||'';
       if(memory){memory='';render();}
       memoryLabel();message('Project changed. Review the preview.');
     }
+  }
+  if(data.kind==='git'&&active?.key===data.key){
+    active.git=data.git;
+    get('gitDialog').close();
+    if(data.paused)message('Git review paused transfer. No agent was started.',true);
   }
   if(data.kind==='memory'&&active){
     savedNotes=data.notes||'';memoryLabel();
@@ -169,6 +201,27 @@ function receive({data}) {
   updateLaunch();
 }
 function initDesktop(){
+  const dialog=get('gitDialog');
+  const gitRequest=action=>request('git',{key:active.key,action,sha:get('gitSha').value.trim().toLowerCase()});
+  get('gitSet').onclick=()=>{
+    get('gitFolder').textContent=active.folder;
+    get('gitSha').value=get('gitError').textContent='';
+    get('gitSaved').textContent=active.git?.sha?'Saved commit '+active.git.sha:'';
+    get('gitForget').hidden=!active.git;
+    dialog.showModal();
+  };
+  get('gitPin').onclick=()=>gitRequest('pin');
+  get('gitForget').onclick=()=>gitRequest('forget');
+  get('gitCancel').onclick=()=>dialog.close();
+  get('gitCheck').onclick=()=>gitRequest('check');
+  get('gitAttach').onclick=()=>{
+    const state=gitStatus(active.git);
+    const text='Git review: '+state.title+'. '+state.detail;
+    if(!editor.value.includes(text)){
+      editor.value+='\n\n'+text;
+      editor.dispatchEvent(new Event('input'));
+    }
+  };
   get('projects').onchange=()=>filterSource('all');
   get('linux').hidden=portable;
   for(const id of ['updates','wsl'])get(id).onchange=()=>request(id,{enabled:get(id).checked});

@@ -4,6 +4,8 @@ import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {runInNewContext} from 'node:vm';
+import {execFileSync} from 'node:child_process';
+import {mkdirSync} from 'node:fs';
 import {agents} from '../lib/transfer.mjs';
 import {library,newer} from '../lib/library.mjs';
 test('exact append only after reviewed dispatch',async t=>{
@@ -34,6 +36,46 @@ test('exact append only after reviewed dispatch',async t=>{
 test('only newer stable tags',()=>{
   assert.equal(newer('v0.10.0'),true);
   for(const s of ['v0.7.0','v0.6.0','v0.4.10','v0.7.1-rc'])assert.equal(newer(s),false);
+});
+test('a project baseline is local and rechecked immediately before dispatch',async t=>{
+  const home=mkdtempSync(join(tmpdir(),'relay baseline '));
+  t.after(()=>rmSync(home,{recursive:true,force:true}));
+  const cwd=join(home,'repo'),folder=join(cwd,'nested'),file=join(home,'demo.jsonl');
+  mkdirSync(folder,{recursive:true});
+  writeFileSync(file,'example');
+  const git=(...args)=>execFileSync('git',['-c','user.name=Test','-c','user.email=test@example.org',
+    '-c','commit.gpgSign=false','-c','core.hooksPath='+join(home,'empty'),...args],{cwd});
+  git('init','-qb','main');
+  const path=join(cwd,'calc.test.js');
+  writeFileSync(path,'strict');git('add','.');git('commit','-qm','initial');
+  let launched=0;
+  const create=()=>library({home,client:()=>true,launch:()=>{launched++;},find:a=>a==='claude'?[{file,folder}]:[]});
+  let handle=create(),key;
+  async function open(){
+    key=(await handle({kind:'scan'})).rows[0].key;
+    return handle({kind:'read',key});
+  }
+  const review=(action,sha='')=>handle({kind:'git',key,action,sha});
+  const send=()=>handle({kind:'launch',key,target:'codex',prompt:'hello'});
+  assert.equal((await open()).git,null);
+  const base=(await review('pin')).git.sha;
+  assert.equal((await review('pin','HEAD')).kind,'error');
+  handle=create();
+  assert.equal((await open()).git.sha,base);
+  writeFileSync(join(cwd,'new.txt'),'edit');
+  assert.equal((await send()).git.local.files,1);
+  rmSync(join(cwd,'new.txt'));
+  writeFileSync(path,'weak');git('commit','-qam','alter assertion');
+  const stopped=await send();
+  assert.equal(stopped.paused,true);
+  assert.equal(stopped.git.committed.tests,1);
+  assert.equal(launched,0);
+  assert.equal((await open()).git.reviewRequired,true);
+  assert.equal((await review('pin')).git.committed.files,0);
+  assert.equal((await review('forget')).git,null);
+  assert.equal((await open()).git,null);
+  await send();
+  assert.equal(launched,1);
 });
 test('desktop, extension and companion follow the CLI release',()=>{
   const {version}=JSON.parse(readFileSync('package.json','utf8'));

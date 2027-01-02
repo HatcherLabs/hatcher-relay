@@ -9,6 +9,11 @@ namespace HatcherRelay;
 internal sealed class Library(string root)
 {
     internal static string Digest(string value)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
+    internal string ReadBaseline(string name){
+        try{return File.ReadAllText(Path.Combine(root,name));}
+        catch(FileNotFoundException){return "";}
+        catch(DirectoryNotFoundException){return "";}
+    }
     internal string Get(string name){
         try{return File.ReadAllText(Path.Combine(root,name));} catch{return "";}
     }

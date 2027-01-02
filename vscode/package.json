@@ -2,7 +2,7 @@
   "name": "hatcher-relay",
   "displayName": "Hatcher Relay",
   "publisher": "HatcherLabs",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Review selected text before sending it to a coding agent.",
   "license": "MIT",
   "repository": "https://github.com/HatcherLabs/hatcher-relay",

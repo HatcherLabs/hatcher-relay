@@ -72,7 +72,20 @@ internal static class RelayTests
             string ClientName(string target)=>target=="cursor"?"cursor-agent":target;
             foreach (var target in targets)
                 File.Copy(binary,Path.Combine(AppContext.BaseDirectory,ClientName(target)+".exe"),true);
-            Environment.SetEnvironmentVariable("PATH",AppContext.BaseDirectory);
+            var gitDir=(Environment.GetEnvironmentVariable("PATH")??"").Split(';')
+                .Select(s=>s.Trim('"')).First(s=>Path.IsPathFullyQualified(s)&&File.Exists(Path.Combine(s,"git.exe")));
+            Environment.SetEnvironmentVariable("PATH",AppContext.BaseDirectory+";"+gitDir);
+            void Git(params string[] args){
+                var start=new ProcessStartInfo(Path.Combine(gitDir,"git.exe")){WorkingDirectory=dir,UseShellExecute=false,CreateNoWindow=true};
+                foreach(var a in new[]{"-c","user.name=Test","-c","user.email=test@example.org","-c","commit.gpgSign=false",
+                    "-c","core.hooksPath="+Path.Combine(temp,"empty")}.Concat(args))start.ArgumentList.Add(a);
+                using var process=Process.Start(start)!;
+                if(!process.WaitForExit(10000)||process.ExitCode!=0)throw new Exception("Git fixture failed");
+            }
+            Git("init","-q","-b","main");
+            var testPath=Path.Combine(dir,"math.test.js");
+            File.WriteAllText(testPath,"strict");
+            Git("add",".");Git("commit","-qm","fixture");
             Environment.SetEnvironmentVariable("CODEX_HOME",temp);
             Environment.SetEnvironmentVariable("CLAUDE_CONFIG_DIR",temp);
             Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER",Path.Combine(temp,"wv"));
@@ -109,12 +122,36 @@ internal static class RelayTests
                         await WaitFor("document.querySelector('#launch:not([hidden]):enabled')");
                         await view.CoreWebView2.ExecuteScriptAsync($"document.querySelector('#to select').value='{target}';document.querySelector('#to select').dispatchEvent(new Event('change'))");
                         if(target=="codex"){
+                            async Task Click(string id)=>await view.CoreWebView2.ExecuteScriptAsync($"document.getElementById('{id}').click()");
+                            await Click("gitSet");await Click("gitPin");
+                            await WaitFor("document.querySelector('#gitPanel').dataset.state==='match'");
+                            File.WriteAllText(testPath,"different");
+                            Git("commit","-qam","changed test");
+                            await Click("launch");
+                            await WaitFor("document.querySelector('#gitState').textContent==='Tests or config changed' && document.querySelector('#launch').disabled");
+                            Check(!File.Exists(result),"preflight catches committed test change before starting a client");
+                            await Click("gitAttach");
+                            await WaitFor("document.querySelector('#editor').value.includes('Recheck reported results')");
+                            await Click("gitSet");await Click("gitPin");
+                            await WaitFor("document.querySelector('#gitPanel').dataset.state==='match'");
+                            File.WriteAllText(Path.Combine(dir,"local.txt"),"temporary");
+                            await Click("gitCheck");
+                            await WaitFor("document.querySelector('#gitState').textContent==='Results may be stale'");
+                            File.Delete(Path.Combine(dir,"local.txt"));
+                            await Click("gitCheck");
+                            await WaitFor("document.querySelector('#gitPanel').dataset.state==='match'");
+                            Check(true,"baseline repin, local edit warning and clean recheck");
+                            await view.CoreWebView2.ExecuteScriptAsync("window.confirm=()=>true");
                             await view.CoreWebView2.ExecuteScriptAsync("document.querySelector('#memoryButton').click();document.querySelector('#memoryNotes').value='Keep CSV';document.querySelector('#saveMemory').click()");
                             await WaitFor("document.querySelector('#memoryStatus').textContent.startsWith('Saved for')");
                             await view.CoreWebView2.ExecuteScriptAsync("document.querySelector('#attachMemory').click()");
                             Check(notes.Read(dir)=="Keep CSV","memory persisted from Windows UI");
                         }
-                        if(target=="claude")await WaitFor("document.querySelector('#memoryButton').textContent==='Memory saved'");
+                        if(target=="claude"){
+                            await WaitFor("document.querySelector('#memoryButton').textContent==='Memory saved'");
+                            await WaitFor("document.querySelector('#gitPanel').dataset.state==='match'");
+                            Check(true,"project baseline automatically checked on next session");
+                        }
                         var preview=JsonSerializer.Deserialize<string>(await view.CoreWebView2.ExecuteScriptAsync("document.querySelector('#editor').value"));
                         Check(preview!.Contains("Keep CSV")== (target=="codex"),"only explicitly attached notes are sent");
                         Check(preview!.Contains(user),"selected session content");
