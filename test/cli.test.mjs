@@ -94,6 +94,24 @@ test('filename boundaries, custom watch, local-only details and AgentCarry expor
   assert.doesNotMatch(prompt,/PRIVATE_SAMPLE|Latest.java/);
   run(['preview',demo,'--baseline',sha,'--watch','../outside'],{cwd,status:2});
 });
+test('watch folder prefixes stay on directory boundaries and do not double-count overlaps',t=>{
+  const {cwd,dir,git}=project(t);
+  const sha=git('rev-parse','HEAD').toString().trim();
+  const out=join(dir,'saved'),file=join(out,'handoff.json');
+  run(['save',resolve('examples/task.json'),'--out',out],{cwd});
+  for(const sub of ['pay','payments']){
+    const folder=join(cwd,'src',sub);
+    mkdirSync(folder,{recursive:true});
+    writeFileSync(join(folder,'index.js'),'demo');
+  }
+  const check=watch=>JSON.parse(run(['check',file,'--baseline',sha,'--watch',watch],{cwd}).stdout).baseline.local;
+  const single=check('src/pay');
+  assert.equal(single.files,2);
+  assert.equal(single.watched,1);
+  const overlap=check('src/pay,src/pay/index.js');
+  assert.equal(overlap.files,2);
+  assert.equal(overlap.watched,1);
+});
 test('a supported command with just a help flag prints the top-level help',()=>{
   const help=run(['--help']).stdout;
   assert.match(help,/node relay\.mjs preview/);
