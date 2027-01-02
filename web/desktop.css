@@ -102,6 +102,8 @@ html[data-desktop] #editor{height:clamp(170px,calc(100vh - 580px),500px)}
 #gitPanel[data-state="match"]{background:#dcf6ec;color:#104b40}
 .gitLine{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap}
 #gitState,#gitForget{margin-right:auto}
+#gitList{max-height:140px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;unicode-bidi:plaintext}
+#gitFiles summary{cursor:pointer;padding:5px 0}
 #gitDetail{line-height:1.45}
 #gitDialog p,#gitDialog label{display:block;margin:12px 0;font-size:14px}
 #gitError{color:#982b1e}

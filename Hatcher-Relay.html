@@ -235,6 +235,8 @@ html[data-desktop] #editor{height:clamp(170px,calc(100vh - 580px),500px)}
 #gitPanel[data-state="match"]{background:#dcf6ec;color:#104b40}
 .gitLine{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap}
 #gitState,#gitForget{margin-right:auto}
+#gitList{max-height:140px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;unicode-bidi:plaintext}
+#gitFiles summary{cursor:pointer;padding:5px 0}
 #gitDetail{line-height:1.45}
 #gitDialog p,#gitDialog label{display:block;margin:12px 0;font-size:14px}
 #gitError{color:#982b1e}
@@ -327,7 +329,7 @@ Open your home folder and look for the project's JSONL file. On Windows, paste <
 <div id="gitPanel" hidden>
 <div class="gitLine"><strong id="gitState" role="status"></strong>
 <button id="gitCheck" class="link">Recheck</button><button id="gitSet" class="link">Set baseline</button></div>
-<p id="gitDetail"></p><button id="gitAttach" class="link" hidden>Add warning to preview</button>
+<p id="gitDetail"></p><details id="gitFiles" hidden><summary>Changed files and recent checks · local only</summary><pre id="gitList"></pre></details><button id="gitAttach" class="link" hidden>Add warning to preview</button>
 </div>
 <p id="notice"></p>
 </div>
@@ -1045,8 +1047,29 @@ function gitStatus(report){
     detail:'Since '+id+' → '+head.slice(0,9)+' · '+committed.files+' committed, '+local.files+' local. '+
       (reviewRequired?'Review the test or configuration changes. ':'')+'Recheck reported results.'};
 }
+const comparisonLog=new Map();
+let displayedGit;
 function drawGit(){
   const panel=get('gitPanel'),status=gitStatus(active.git);
+  if(displayedGit!==active.git){
+    displayedGit=active.git;
+    const rows=comparisonLog.get(active.folder)||[];
+    const lines=[];
+    if(active.git){
+      rows.unshift(new Date().toLocaleTimeString()+' · '+status.title);
+      comparisonLog.set(active.folder,rows.slice(0,8));
+      for(const field of ['committed','local']){
+        const group=active.git[field];
+        if(!group)continue;
+        for(const name of (group.paths||active.git.paths?.[field]||[]))
+          lines.push(field+'  '+JSON.stringify(name));
+        if(group.files>100)lines.push('… '+(group.files-100)+' more');
+      }
+    }else comparisonLog.delete(active.folder);
+    get('gitFiles').hidden=!active.git;
+    get('gitFiles').open=false;
+    get('gitList').textContent=[...lines,...rows.slice(0,8)].join('\n');
+  }
   panel.hidden=!active.folder||!active.exists;
   panel.dataset.state=status.pause?'warn':active.git?'match':'off';
   get('gitState').textContent=status.title;

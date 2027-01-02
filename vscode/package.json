@@ -2,7 +2,7 @@
   "name": "hatcher-relay",
   "displayName": "Hatcher Relay",
   "publisher": "HatcherLabs",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Review selected text before sending it to a coding agent.",
   "license": "MIT",
   "repository": "https://github.com/HatcherLabs/hatcher-relay",
@@ -14,6 +14,7 @@
     "extension.cjs",
     "lib/brief.mjs",
     "lib/local.mjs",
+    "lib/baseline.mjs",
     "lib/transfer.mjs",
     "LICENSE",
     "README.md"
@@ -25,6 +26,7 @@
   },
   "contributes": {
     "commands": [
+      {"command":"hatcherRelay.review","title":"Hatcher Relay: Review Git Changes"},
       {
         "command": "hatcherRelay.transfer",
         "title": "Hatcher Relay: Transfer Selection"

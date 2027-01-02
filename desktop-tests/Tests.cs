@@ -68,6 +68,7 @@ internal static class RelayTests
                 try {Sessions.LaunchInfo(binary,dir,invalid); throw new Exception("accepted invalid input");}
                 catch(InvalidOperationException) {}
             }
+            var gitFixture=new GitReview(new Library(Path.Combine(temp,"git-only")));
             var targets=new[]{"codex","claude","cursor","gemini","opencode"};
             string ClientName(string target)=>target=="cursor"?"cursor-agent":target;
             foreach (var target in targets)
@@ -86,6 +87,10 @@ internal static class RelayTests
             var testPath=Path.Combine(dir,"math.test.js");
             File.WriteAllText(testPath,"strict");
             Git("add",".");Git("commit","-qm","fixture");
+            foreach(var name in new[]{"Latest.java","WidgetTests.cs","test.py","test.mjs"})File.WriteAllText(Path.Combine(dir,name),"test");
+            var sample=gitFixture.Read(dir,"pin").GetAwaiter().GetResult();
+            Check(sample?.local.tests==3&&sample.local.files==4,"Git filename boundaries");
+            foreach(var name in new[]{"Latest.java","WidgetTests.cs","test.py","test.mjs"})File.Delete(Path.Combine(dir,name));
             Environment.SetEnvironmentVariable("CODEX_HOME",temp);
             Environment.SetEnvironmentVariable("CLAUDE_CONFIG_DIR",temp);
             Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER",Path.Combine(temp,"wv"));

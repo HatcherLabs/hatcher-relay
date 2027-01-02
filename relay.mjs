@@ -25,6 +25,7 @@ const help = [
   '  node relay.mjs check handoff.json --ci OWNER/REPO (--snapshot FILE | --live)',
   '  Add --baseline FULL_SHA to check, preview or start to review changes since a local commit.',
   '',
+  '  Optional --watch FILE,FOLDER and --agentcarry PRIME.txt. Use check --paths for local filenames.',
   'Preview and start support --select 1,3,4 (one-based), --limit 12000,',
   'and optional --runs FILE for saved Hatcher records. Start requires an',
   'interactive confirmation. Only check --live makes a GitHub request.',
@@ -41,9 +42,10 @@ async function main() {
     ['start',['from','to','select','limit','runs','smart','memory']]
   ]);
   if(!flags.has(cmd)) throw Error('Unknown command. Run with --help.');
-  if(['check','preview','start'].includes(cmd))flags.get(cmd).push('baseline');
+  if(['check','preview','start'].includes(cmd))flags.get(cmd).push('baseline','watch','agentcarry');
+  if(cmd==='check')flags.get(cmd).push('paths');
   if(args.length===1 && ['--help','-h'].includes(args[0])) return console.log(help);
-  const options=Object.fromEntries(flags.get(cmd).map(k=>[k,{type:['live','list-messages','smart'].includes(k)?'boolean':'string',multiple:true}]));
+  const options=Object.fromEntries(flags.get(cmd).map(k=>[k,{type:['live','paths','list-messages','smart'].includes(k)?'boolean':'string',multiple:true}]));
   let parsed;
   try {parsed=parseArgs({args,options,allowPositionals:true});} catch {throw Error('Invalid options. See --help.');}
   const opt={};
@@ -78,8 +80,18 @@ async function main() {
     } else if(record.task.github) github={identity:'unchecked'};
     return {workspace:changes.length?'changed':'matched',changes,github,authorizationTransferred:false};
   }
-  const baseline=opt.baseline?compareBaseline(root(),opt.baseline):undefined;
-  if(cmd==='check') return console.log(JSON.stringify({...inspect(read(file)),baseline},null,2));
+  if((opt.watch||opt.paths)&&!opt.baseline)throw Error('Use --baseline with --watch or --paths.');
+  const baseline=opt.baseline?compareBaseline(root(),opt.baseline,{watch:opt.watch?.split(','),details:opt.paths}):undefined;
+  let agentcarry;
+  if(opt.agentcarry){
+    const info=statSync(opt.agentcarry);
+    if(!info.isFile()||info.size>262144)throw Error('Use a saved AgentCarry prime report up to 256 KiB.');
+    const report=readFileSync(opt.agentcarry,'utf8');
+    const line=report.split(/\r?\n/).find(x=>/^\s*-?\s*currently_provable:/.test(x));
+    if(!line)throw Error('Expected plain text from ac prime --changed.');
+    agentcarry={source:'unverified export',recheck:/unverified changes since checkpoint|freshness=stale|head_match_only=false|lacks current-tree verification/i.test(report)};
+  }
+  if(cmd==='check') return console.log(JSON.stringify({...inspect(read(file)),baseline,agentcarry},null,2));
   const stats=statSync(file);
   if(!stats.isFile()||stats.size>maxBytes) throw Error('Choose a local file up to 64 MiB.');
   const parsedSession=parseSession(readFileSync(file,'utf8'),{strict:/\.jsonl?$/i.test(file)});
@@ -109,6 +121,7 @@ async function main() {
     if(cmd==='start' && baseline.reviewRequired)
       throw Error('Review test and config changes with preview before continuing manually.');
   }
+  if(agentcarry)evidence+='\n'+(agentcarry.recheck?'AgentCarry export reports possible drift. Recheck results.':'AgentCarry export supplied. Results remain unverified.');
   let memory='';
   if(opt.memory){
     const info=statSync(opt.memory);

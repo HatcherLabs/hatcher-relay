@@ -8,15 +8,19 @@ Move work between **Claude Code, Codex, Cursor, Gemini CLI and OpenCode**. Revie
 
 ![Reviewing a synthetic handoff offline](docs/relay.gif)
 
-[Install from npm](https://www.npmjs.com/package/hatcher-relay) · [Download the VS Code extension](https://github.com/HatcherLabs/hatcher-relay/releases/download/v0.8.0/hatcher-relay-0.8.0.vsix)
+[Install from npm](https://www.npmjs.com/package/hatcher-relay) · [Download the VS Code extension](https://github.com/HatcherLabs/hatcher-relay/releases/download/v0.8.1/hatcher-relay-0.8.1.vsix)
 
-## What's new in 0.8.0
+## What's new in 0.8.1
 
 A clean working tree can hide a changed test. In the Windows app or macOS/Linux companion, open a session in a trusted Git project and choose **Set baseline** below the preview. Enter the full commit ID from before the task, or leave it blank to start tracking from HEAD. Use a clean checkout when starting. Git must be on PATH.
 
 Relay remembers one commit per project folder on this device. It checks on open, on **Recheck**, and immediately before launching the destination. Changes or an unavailable comparison pause direct transfer. **Add warning to preview** adds a short note with counts and abbreviated commit IDs. No paths or file contents are added. Copy manually after review, or rerun the relevant tests yourself and use **Manage** to replace the baseline once your changes are committed. **Turn off** clears the saved reference. A matching snapshot does not prove tests passed.
 
-The [CLI](#review-changes-since-a-task-began) accepts an explicit baseline. Offline HTML and the VS Code selection command do not inspect Git. Thanks to [the AgentCarry author](https://github.com/openai/codex/discussions/71760#discussioncomment-21009018) for suggesting the committed test case.
+The [CLI](#review-changes-since-a-task-began) accepts an explicit baseline. Offline HTML does not inspect Git. In VS Code, choose **Hatcher Relay: Review Git Changes** to pin a commit for the active workspace folder. Transfers pause on drift. Enter `off` to disable. Thanks to [the AgentCarry author](https://github.com/openai/codex/discussions/71760#discussioncomment-21009018) for suggesting the committed test case.
+
+Desktop **Changed files and recent checks** lists up to 100 paths per group and eight checks per folder in this window. These stay out of the prompt. For local JSON, use `check FILE --baseline FULL_SHA --paths`. Add `--watch src/payments,config.yml` to flag exact files or whole folders, relative to the repository root. Tests now include test.py, test.mjs and WidgetTests.cs without matching Latest.java.
+
+Optional AgentCarry support reads a saved plain-text report. Run `ac prime --changed > ../prime.txt` yourself in a trusted project, then add `--agentcarry ../prime.txt` to preview, check or start. Relay only includes a reminder based on drift markers. This heuristic never authorizes actions or executes AgentCarry. Keep the report private.
 
 ## Continue a handoff
 

@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace HatcherRelay;
 
-internal sealed record PathCounts(int files,int tests,int config);
+internal sealed record PathCounts(int files,int tests,int config,string[]? paths=null);
 internal sealed record GitReport(string sha,string head,PathCounts committed,PathCounts local,bool unavailable=false)
 {
     public bool reviewRequired=>committed.tests+local.tests+committed.config+local.config>0;
@@ -14,11 +14,11 @@ internal sealed record GitReport(string sha,string head,PathCounts committed,Pat
 
 internal sealed class GitReview(Library storage)
 {
-    static readonly Regex TestPath=new(@"(^|/)(__tests__|tests?|specs?|e2e)(/|$)|(^|/)test_|[._-](test|spec)s?\.[^/]+$|Test\.(java|kt|cs)$", RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+    static readonly Regex TestPath=new(@"(^|/)(__tests__|tests?|specs?|e2e)(/|$)|(^|/)test_|(^|[/._-])(test|spec)s?\.[^/]+$|(?-i:Tests?|Specs?)\.(java|kt|cs)$", RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
     static readonly Regex ConfigPath=new(@"(^|/)(package(-lock)?\.json|pnpm-lock\.yaml|yarn\.lock|pyproject\.toml|pytest\.ini|tox\.ini|Cargo\.toml|go\.mod|Makefile|\.hatcher-ci\.yml|tsconfig[^/]*\.json|[^/]+\.config\.[^/]+)$|(^|/)\.github/workflows/", RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
     static PathCounts Count(params string[] output){
         var files=output.SelectMany(s=>s.Split('\0',StringSplitOptions.RemoveEmptyEntries)).ToHashSet(StringComparer.Ordinal);
-        return new(files.Count,files.Count(p=>TestPath.IsMatch(p)),files.Count(p=>!TestPath.IsMatch(p)&&ConfigPath.IsMatch(p)));
+        return new(files.Count,files.Count(p=>TestPath.IsMatch(p)),files.Count(p=>!TestPath.IsMatch(p)&&ConfigPath.IsMatch(p)),files.Take(100).ToArray());
     }
 
     static async Task<GitReport> Compare(string folder,string sha){

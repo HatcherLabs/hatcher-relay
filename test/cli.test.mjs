@@ -75,6 +75,25 @@ test('baseline review includes deleted paths after a rename and rejects non-comm
   assert.match(run([...args,sha],{cwd}).stdout,/2 committed .*1 config/);
   assert.match(run([...args,blob],{cwd,status:2}).stderr,/Cannot compare baseline/);
 });
+test('filename boundaries, custom watch, local-only details and AgentCarry export',t=>{
+  const {cwd,dir,git}=project(t);
+  const sha=git('rev-parse','HEAD').toString().trim();
+  const out=join(dir,'saved'),file=join(out,'handoff.json');
+  run(['save',resolve('examples/task.json'),'--out',out],{cwd});
+  for(const name of ['test.py','test.mjs','Latest.java','WidgetTests.cs'])writeFileSync(join(cwd,name),'demo');
+  const prime=join(dir,'ac.txt');
+  writeFileSync(prime,'- currently_provable: last_verify=T1:passed head_match_only=true\n- unknown: unverified changes since checkpoint PRIVATE_SAMPLE');
+  const args=['--baseline',sha,'--watch','Latest.java','--agentcarry',prime];
+  const check=JSON.parse(run(['check',file,...args,'--paths'],{cwd}).stdout);
+  assert.equal(check.baseline.local.tests,3);
+  assert.equal(check.baseline.local.watched,1);
+  assert.equal(check.agentcarry.recheck,true);
+  assert.ok(check.baseline.paths.local.includes('Latest.java'));
+  const prompt=run(['preview',demo,...args],{cwd}).stdout;
+  assert.match(prompt,/AgentCarry export reports possible drift/);
+  assert.doesNotMatch(prompt,/PRIVATE_SAMPLE|Latest.java/);
+  run(['preview',demo,'--baseline',sha,'--watch','../outside'],{cwd,status:2});
+});
 test('a supported command with just a help flag prints the top-level help',()=>{
   const help=run(['--help']).stdout;
   assert.match(help,/node relay\.mjs preview/);

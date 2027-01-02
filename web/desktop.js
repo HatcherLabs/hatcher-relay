@@ -94,8 +94,29 @@ function gitStatus(report){
     detail:'Since '+id+' → '+head.slice(0,9)+' · '+committed.files+' committed, '+local.files+' local. '+
       (reviewRequired?'Review the test or configuration changes. ':'')+'Recheck reported results.'};
 }
+const comparisonLog=new Map();
+let displayedGit;
 function drawGit(){
   const panel=get('gitPanel'),status=gitStatus(active.git);
+  if(displayedGit!==active.git){
+    displayedGit=active.git;
+    const rows=comparisonLog.get(active.folder)||[];
+    const lines=[];
+    if(active.git){
+      rows.unshift(new Date().toLocaleTimeString()+' · '+status.title);
+      comparisonLog.set(active.folder,rows.slice(0,8));
+      for(const field of ['committed','local']){
+        const group=active.git[field];
+        if(!group)continue;
+        for(const name of (group.paths||active.git.paths?.[field]||[]))
+          lines.push(field+'  '+JSON.stringify(name));
+        if(group.files>100)lines.push('… '+(group.files-100)+' more');
+      }
+    }else comparisonLog.delete(active.folder);
+    get('gitFiles').hidden=!active.git;
+    get('gitFiles').open=false;
+    get('gitList').textContent=[...lines,...rows.slice(0,8)].join('\n');
+  }
   panel.hidden=!active.folder||!active.exists;
   panel.dataset.state=status.pause?'warn':active.git?'match':'off';
   get('gitState').textContent=status.title;
